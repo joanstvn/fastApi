@@ -1,11 +1,10 @@
-from bson import ObjectId
-from src.models.database import collection
+from src.models import storage
 from src.models.model import TraineeModel, TraineeUpdateModel
 
 
 def helper_trainee(trainee: dict) -> dict:
     return {
-        "id": str(trainee["_id"]),
+        "id": trainee["id"],
         "document": trainee["document"],
         "firstname": trainee["firstname"],
         "lastname": trainee["lastname"],
@@ -17,50 +16,27 @@ def helper_trainee(trainee: dict) -> dict:
 
 
 def create_trainee(trainee: TraineeModel):
-    trainee_dict = trainee.model_dump()
-    result = collection.insert_one(trainee_dict)
-    new_trainee = collection.find_one({"_id": result.inserted_id})
-    return helper_trainee(new_trainee)
+    trainee_dict = trainee.model_dump(mode="json")
+    return helper_trainee(storage.insert(trainee_dict))
 
 def get_all_trainees():
-    trainees = []
-    for trainee in collection.find():
-        trainees.append(helper_trainee(trainee))
-    return trainees
+    return [helper_trainee(trainee) for trainee in storage.get_all()]
 
 def get_trainee_by_id(trainee_id: str):
-    if not ObjectId.is_valid(trainee_id):
-        return None
-
-    trainee = collection.find_one({"_id": ObjectId(trainee_id)})
-    if trainee:
-        return helper_trainee(trainee)
-    return None
+    trainee = storage.get_by_id(trainee_id)
+    return helper_trainee(trainee) if trainee else None
 
 
 def update_trainee(trainee_id: str, data: TraineeUpdateModel):
-    if not ObjectId.is_valid(trainee_id):
-        return None
-
     data_update = {
-        k: v for k, v in data.model_dump().items() if v is not None
+        k: v for k, v in data.model_dump(mode="json").items() if v is not None
     }
     if not data_update:
         return None
 
-    collection.update_one({"_id": ObjectId(trainee_id)}, {"$set": data_update})
-    trainee_updated = collection.find_one({"_id": ObjectId(trainee_id)})
-    if trainee_updated:
-        return helper_trainee(trainee_updated)
-    return None
+    trainee_updated = storage.update(trainee_id, data_update)
+    return helper_trainee(trainee_updated) if trainee_updated else None
 
 
 def delete_trainee(trainee_id: str):
-    if not ObjectId.is_valid(trainee_id):
-        return False
-
-    trainee = collection.find_one({"_id": ObjectId(trainee_id)})
-    if trainee:
-        collection.delete_one({"_id": ObjectId(trainee_id)})
-        return True
-    return False
+    return storage.delete(trainee_id)

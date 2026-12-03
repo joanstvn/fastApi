@@ -9,7 +9,7 @@
 
 # Sistema de Registro de Aprendices SENA
 
-> API REST desarrollada con **FastAPI** y **MongoDB Atlas** para la gestión integral de aprendices del SENA, con interfaz interactiva en consola (**CLI**) y despliegue en la nube.
+> API REST desarrollada con **FastAPI** y almacenamiento JSON para la gestión de aprendices del SENA, con interfaz interactiva en consola (**CLI**) y despliegue en la nube.
 
 🔗 **Enlaces de Despliegue:**
 - 🌐 **API en Producción (Render):** [https://fastapi-erk0.onrender.com/](https://fastapi-erk0.onrender.com/)
@@ -25,7 +25,7 @@
   - Implantación del software.
 
 ### Descripción del Proyecto
-Proyecto formativo en Python orientado a la gestión de datos de aprendices SENA. Implementa una arquitectura en capas, persistencia de datos en la nube con MongoDB Atlas, validaciones estrictas de esquemas con Pydantic y una interfaz CLI intuitiva que consume los endpoints mediante peticiones HTTP asíncronas con HTTPX.
+Proyecto formativo en Python orientado a la gestión de datos de aprendices SENA. Implementa una arquitectura en capas, persistencia en un archivo JSON, validaciones de esquemas con Pydantic y una interfaz CLI que consume los endpoints mediante peticiones HTTP con HTTPX.
 
 ### Datos del Aprendiz Gestionados
 Cada registro almacena la siguiente información:
@@ -42,7 +42,7 @@ Cada registro almacena la siguiente información:
 * **Python 3.10+**: Lenguaje principal de desarrollo.
 * **FastAPI**: Framework web moderno y de alto rendimiento para la construcción de la API REST.
 * **Uvicorn**: Servidor ASGI de alto rendimiento para ejecutar la aplicación.
-* **MongoDB Atlas & PyMongo**: Base de datos NoSQL en la nube y su cliente oficial en Python.
+* **JSON**: Almacenamiento ligero de registros en `data/trainees.json`.
 * **Pydantic**: Validación de datos y tipado estricto (`BaseModel`, `EmailStr`).
 * **HTTPX**: Cliente HTTP moderno utilizado en la vista de consola para interactuar con la API.
 * **Python-dotenv**: Gestión segura de variables de entorno y credenciales sensibles.
@@ -59,7 +59,7 @@ fastapi/
 │   ├── controllers.py         # Capa CONTROLLER: Lógica de negocio y operaciones con la base de datos
 │   │
 │   ├── models/                # Capa MODEL: Esquemas de Pydantic y lógica de persistencia
-│   │   ├── database.py        # Configuración y conexión con MongoDB Atlas
+│   │   ├── storage.py         # Almacenamiento JSON de aprendices
 │   │   └── model.py           # Esquemas de datos (TraineeModel y TraineeUpdateModel)
 │   │
 │   ├── views/                 # Capa VIEW: Interfaz en consola (CLI) para consumo de la API
@@ -67,12 +67,11 @@ fastapi/
 │   │
 │   └── templates/             # Capa TEMPLATE: Plantillas y formatos de salida
 │
-├── data/                      # Almacenamiento y persistencia de datos locales
-│
 ├── test/
-│   └── test_main.py           # Pruebas de conexión e inserción en MongoDB
+│   └── test_main.py           # Script de prueba de la configuración anterior de MongoDB
 │
-├── .env                       # Variables de entorno protegidas (MONGO_URL, BASE_URL)
+├── data/trainees.json         # Registros persistidos como JSON
+├── .env                       # Variables de entorno locales (JSON_DB_PATH, BASE_URL)
 ├── .env.example               # Plantilla de variables de entorno requeridas
 ├── .gitignore                 # Archivos y directorios ignorados por Git
 ├── README.md                  # Documentación del proyecto
@@ -87,7 +86,7 @@ fastapi/
 | `GET` | `/` | Comprobación del estado del servicio (*Health check*) |
 | `POST` | `/trainees` | Registrar un nuevo aprendiz |
 | `GET` | `/trainees` | Obtener la lista de todos los aprendices |
-| `GET` | `/trainees/{trainee_id}` | Obtener un aprendiz por su ID (`_id` de MongoDB) |
+| `GET` | `/trainees/{trainee_id}` | Obtener un aprendiz por su ID |
 | `PUT` | `/trainees/{trainee_id}` | Actualizar parcialmente los datos de un aprendiz |
 | `DELETE` | `/trainees/{trainee_id}` | Eliminar un aprendiz por su ID |
 
@@ -121,11 +120,13 @@ Crea tu archivo `.env` a partir de la plantilla `.env.example`:
 cp .env.example .env
 ```
 
-Configura tus credenciales en el archivo `.env`:
+La ruta `JSON_DB_PATH` es opcional. Por defecto, la API usa `data/trainees.json`:
 ```env
-MONGO_URL=mongodb+srv://<usuario>:<password>@<cluster>.mongodb.net/
 BASE_URL=https://fastapi-erk0.onrender.com/
+# JSON_DB_PATH=/ruta/al/archivo/trainees.json
 ```
+
+En Render, puedes definir `JSON_DB_PATH` bajo el punto de montaje de un disco persistente, por ejemplo `/var/data/trainees.json`. Sin un disco persistente, Render usa un sistema de archivos temporal y los cambios al JSON se pierden cuando el servicio se reinicia o vuelve a desplegarse. Los discos persistentes solo están disponibles para ciertos tipos y planes de servicio; consulta la [documentación de Render](https://render.com/docs/disks).
 
 > [!NOTE]
 > Si deseas probar la interfaz CLI apuntando a tu servidor local en vez de Render, cambia `BASE_URL` por `http://127.0.0.1:8000`.
